@@ -95,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const data = {
     id: {
       yen: 'TAHUN',
+      jobStatus: 'SIAP DIREKRUT',
       menu: {
         overview: 'RINGKASAN',
         experience: 'PENGALAMAN',
@@ -280,6 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     en: {
       yen: 'YEARS',
+      jobStatus: 'AVAILABLE FOR HIRE',
       menu: {
         overview: 'OVERVIEW',
         experience: 'EXPERIENCE',
@@ -588,7 +590,202 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================
-  // 6. SWITCH BAHASA
+  // 6. VISITOR LOG — FIREBASE REALTIME DB
+  // =========================================
+  const FIREBASE_DB_URL = 'https://portofolio-aw-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const VISITOR_LOCAL_KEY = 'p5_visitor_name';
+
+  const visitorBadge = document.getElementById('visitorBadge');
+  const totalVisitorsText = document.getElementById('totalVisitorsText');
+  const recentVisitorsList = document.getElementById('recentVisitorsList');
+  const visitorModal = document.getElementById('visitorModal');
+  const visitorModalTitle = document.getElementById('visitorModalTitle');
+  const visitorNameInput = document.getElementById('visitorNameInput');
+  const visitorError = document.getElementById('visitorError');
+  const saveVisitorBtn = document.getElementById('saveVisitorBtn');
+
+  let cachedRecentNames = [];
+  let totalVisitorsCount = 0;
+
+  const setVisitorError = (msg = '') => {
+    if (!visitorError) return;
+    visitorError.textContent = msg;
+    visitorError.classList.toggle('show', Boolean(msg));
+  };
+
+  const renderRecentVisitors = () => {
+    if (!recentVisitorsList) return;
+    recentVisitorsList.innerHTML = '';
+
+    const totalLine = document.createElement('div');
+    totalLine.className = 'recent-total-line';
+    totalLine.textContent = currentLang === 'id'
+      ? `TOTAL PENGUNJUNG: ${totalVisitorsCount}`
+      : `TOTAL VISITORS: ${totalVisitorsCount}`;
+    recentVisitorsList.appendChild(totalLine);
+
+    if (!cachedRecentNames.length) {
+      const emptyItem = document.createElement('div');
+      emptyItem.className = 'recent-list-item';
+      emptyItem.textContent = currentLang === 'id' ? 'Belum ada data' : 'No entries yet';
+      recentVisitorsList.appendChild(emptyItem);
+      return;
+    }
+
+    const ul = document.createElement('ul');
+    ul.className = 'recent-ul';
+
+    cachedRecentNames.forEach((name) => {
+      const li = document.createElement('li');
+      li.className = 'recent-list-item';
+
+      const dash = document.createElement('span');
+      dash.className = 'recent-dash';
+      dash.textContent = '- ';
+
+      const nameText = document.createElement('span');
+      nameText.textContent = name;
+
+      li.appendChild(dash);
+      li.appendChild(nameText);
+      ul.appendChild(li);
+    });
+
+    recentVisitorsList.appendChild(ul);
+  };
+
+  const renderVisitorUI = () => {
+    const savedName = localStorage.getItem(VISITOR_LOCAL_KEY);
+    const label = currentLang === 'id' ? 'NAMA' : 'NAME';
+    const guest = currentLang === 'id' ? 'TAMU' : 'GUEST';
+
+    if (visitorBadge) {
+      visitorBadge.textContent = `${label}: ${(savedName || guest).toUpperCase()}`;
+    }
+    if (visitorModalTitle) {
+      visitorModalTitle.textContent = currentLang === 'id' ? 'MASUKKAN NAMA ANDA' : 'ENTER YOUR NAME';
+    }
+    if (visitorNameInput) {
+      visitorNameInput.placeholder = currentLang === 'id' ? 'Nama kamu...' : 'Your name...';
+    }
+    if (saveVisitorBtn) {
+      saveVisitorBtn.textContent = currentLang === 'id' ? 'MASUK' : 'ENTER';
+    }
+    if (visitorError && visitorError.classList.contains('show')) {
+      setVisitorError(
+        currentLang === 'id'
+          ? 'Nama wajib diisi dulu sebelum masuk!'
+          : 'Please enter your name first!'
+      );
+    }
+    renderRecentVisitors();
+  };
+
+  const loadRecentVisitors = async () => {
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/visitors.json`);
+      if (!res.ok) return;
+      const dataObj = await res.json();
+      if (!dataObj || typeof dataObj !== 'object') {
+        totalVisitorsCount = 0;
+        cachedRecentNames = [];
+        renderRecentVisitors();
+        return;
+      }
+
+      const validEntries = Object.values(dataObj)
+        .filter(item => item && typeof item.name === 'string' && item.name.trim().length > 0);
+
+      totalVisitorsCount = validEntries.length;
+
+      cachedRecentNames = validEntries
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, 5)
+        .map(item => item.name.trim());
+
+      renderRecentVisitors();
+    } catch (_) {}
+  };
+
+  const saveVisitorToFirebase = async (name) => {
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/visitors.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          lang: currentLang,
+          createdAt: Date.now()
+        })
+      });
+      if (!res.ok) return;
+      await loadRecentVisitors();
+    } catch (_) {}
+  };
+
+  const openVisitorModal = () => {
+    if (!visitorModal || !visitorNameInput) return;
+    visitorNameInput.value = '';
+    setVisitorError('');
+    visitorModal.classList.add('open');
+    setTimeout(() => visitorNameInput.focus(), 50);
+  };
+
+  const closeVisitorModal = () => {
+    if (visitorModal) visitorModal.classList.remove('open');
+    setVisitorError('');
+  };
+
+  const handleVisitorSubmit = async () => {
+    const cleanedName = (visitorNameInput?.value || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+
+    if (!cleanedName) {
+      playSfx('cancel');
+      setVisitorError(
+        currentLang === 'id'
+          ? 'Nama wajib diisi dulu sebelum masuk!'
+          : 'Please enter your name first!'
+      );
+      if (visitorNameInput) {
+        visitorNameInput.classList.add('input-error');
+        visitorNameInput.focus();
+      }
+      const box = visitorModal?.querySelector('.visitor-box');
+      if (box) {
+        box.classList.remove('shake-err');
+        void box.offsetWidth;
+        box.classList.add('shake-err');
+      }
+      return;
+    }
+
+    setVisitorError('');
+    if (visitorNameInput) visitorNameInput.classList.remove('input-error');
+
+    localStorage.setItem(VISITOR_LOCAL_KEY, cleanedName);
+    renderVisitorUI();
+    closeVisitorModal();
+    await saveVisitorToFirebase(cleanedName);
+  };
+
+  if (saveVisitorBtn) saveVisitorBtn.addEventListener('click', handleVisitorSubmit);
+  if (visitorNameInput) {
+    visitorNameInput.addEventListener('input', () => {
+      if (visitorNameInput.value.trim().length > 0) {
+        setVisitorError('');
+        visitorNameInput.classList.remove('input-error');
+      }
+    });
+    visitorNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleVisitorSubmit();
+      }
+    });
+  }
+
+  // =========================================
+  // 7. SWITCH BAHASA
   // =========================================
   const setText = (id, text) => {
     const el = document.getElementById(id);
@@ -599,6 +796,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dict = data[currentLang];
     langSwitch.textContent = currentLang === 'id' ? 'LANG: ID' : 'LANG: EN';
     setText('yenLabel', dict.yen);
+    setText('jobStatusText', dict.jobStatus);
 
     menuItems.forEach((item, index) => {
       const key = menuKeys[index];
@@ -606,8 +804,15 @@ document.addEventListener('DOMContentLoaded', () => {
         buildRansomText(item, dict.menu[key]);
       }
     });
+
+    renderVisitorUI();
   };
   updateLangUI();
+
+  loadRecentVisitors();
+  if (!localStorage.getItem(VISITOR_LOCAL_KEY)) {
+    openVisitorModal();
+  }
 
   langSwitch.addEventListener('click', () => {
     langSwitch.blur();
@@ -619,7 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================
-  // 7. NAVIGASI KEYBOARD (PANAH, ENTER, ESC)
+  // 8. NAVIGASI KEYBOARD (PANAH, ENTER, ESC)
   // =========================================
   let focusIdx = -1;
   const sectionMenuItems = menuItems.filter(item => Boolean(item.dataset.section));
@@ -634,6 +839,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   window.addEventListener('keydown', (e) => {
+    if (visitorModal && visitorModal.classList.contains('open')) return;
+
     if (e.key === 'Escape' && modal.classList.contains('open')) {
       e.preventDefault();
       closeModal();
@@ -649,7 +856,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const isNext = e.key === 'ArrowDown' || e.key === 'ArrowRight';
 
-      // Jika modal sedang terbuka, langsung pindah ke section berikutnya/sebelumnya
       if (modal.classList.contains('open') && sectionMenuItems.length > 0) {
         const currentSecIdx = sectionMenuItems.findIndex(
           item => item.dataset.section === activeSection
@@ -667,7 +873,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Navigasi menu utama saat modal tertutup
       const nextIdx = focusIdx === -1
         ? (isNext ? 0 : menuItems.length - 1)
         : isNext
@@ -693,7 +898,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================
-  // 8. KONTROL THEME SONG (BGM)
+  // 9. KONTROL THEME SONG (BGM)
   // =========================================
   const themeSong = document.getElementById('themeSong');
   const bgmToggle = document.getElementById('bgmToggle');
