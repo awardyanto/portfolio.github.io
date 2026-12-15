@@ -9,6 +9,10 @@ Website portofolio interaktif bergaya **Persona 5** untuk **Alfian Wardyanto** (
 * **Panel Dossier Interaktif:** Menampilkan *Overview*, *Experience*, *Tech Stack* (*Keahlian*), *Projects* (dengan filter kategori *All*, *Web*, *Android*, dan *Java*), serta *Contact* dan tautan *Resume* / *Certificates*.
 * **Background Music & Sound Effects:** Kontrol BGM (`song.mp3`) dengan *auto-unlock* pada interaksi pertama serta efek suara *hover*, *select*, dan *cancel* menggunakan Web Audio API.
 * **Responsif Desktop & Mobile:** Tata letak menyesuaikan otomatis untuk layar desktop maupun layar ponsel (*portrait*).
+* **Visitor Log & HUD (Firebase Realtime Database):**
+  * Modal input nama wajib diisi (tidak bisa *submit* / tekan `Enter` jika kosong) dengan validasi dan pesan *error* bilingual.
+  * Penyimpanan sesi nama di `localStorage` dengan batas waktu *cooldown* (1 menit setelah waktu tersimpan/terakhir diperbarui) agar pengunjung di perangkat yang sama tidak perlu mengisi nama berulang kali saat *refresh* cepat, serta diminta mengisi lagi jika sudah melewati batas waktu tersebut.
+  * HUD ringkas yang menyatukan informasi **Total Visitor** dan daftar **5 Pengunjung Terbaru** ke bawah dengan penanda `-` berwarna hijau.
 
 ## Struktur Proyek
 
