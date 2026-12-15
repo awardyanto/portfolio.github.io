@@ -14,6 +14,22 @@
 <body>
 
   <main class="p5-stage">
+    <!-- Status Mencari Pekerjaan Pojok Kiri Atas -->
+    <div class="top-left-status" aria-live="polite">
+      <div class="job-status-badge">
+        <span class="status-dot"></span>
+        <span id="jobStatusText">STATUS: SIAP DIREKRUT</span>
+      </div>
+    </div>
+
+    <!-- Badge Visitor & Daftar Pengunjung Terbaru -->
+    <div class="visitor-hud" aria-live="polite">
+      <div class="visitor-main-row">
+        <span id="visitorBadge">PENGUNJUNG: TAMU</span>
+      </div>
+      <div id="recentVisitorsList" class="recent-visitors-list"></div>
+    </div>
+
     <!-- Video Background -->
     <video class="p5-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/img/persona-bg.jpg">
       <source src="assets/img/persona-bg.mp4" type="video/mp4">
@@ -94,6 +110,18 @@
       </div>
     </div>
   </main>
+
+  <!-- Modal Input Nama Pengunjung -->
+  <!-- Modal Input Nama Pengunjung -->
+    <div id="visitorModal" class="visitor-modal" role="dialog" aria-modal="true">
+      <div class="visitor-box">
+        <div class="visitor-tag">// VISITOR_LOG_ENTRY</div>
+        <h3 id="visitorModalTitle">MASUKKAN NAMA ANDA</h3>
+        <input type="text" id="visitorNameInput" maxlength="24" placeholder="Nama kamu..." autocomplete="off">
+        <div id="visitorError" class="visitor-error" aria-live="polite"></div>
+        <button type="button" id="saveVisitorBtn">MASUK</button>
+      </div>
+    </div>
 
   <!-- Panel Dossier -->
   <div id="dossierModal" class="p5-modal-backdrop" role="dialog" aria-modal="true">
